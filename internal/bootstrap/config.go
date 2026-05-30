@@ -15,7 +15,7 @@ func LoadConfig() *config.AppConfig {
 	}
 
 	slog.Info("Config loaded",
-		"env", cfg.App.Env,
+		"env", cfg.Env,
 		"port", cfg.Server.Port,
 	)
 

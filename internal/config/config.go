@@ -2,58 +2,73 @@ package config
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/spf13/viper"
 )
 
 type AppConfig struct {
-	Server   ServerConfig
-	Database DatabaseConfig
-	App      AppMeta
+	Env      string         `mapstructure:"APP_ENV"`
+	Server   ServerConfig   `mapstructure:",squash"`
+	Database DatabaseConfig `mapstructure:",squash"`
+	Email    EmailConfig    `mapstructure:",squash"`
 }
 
 type ServerConfig struct {
-	Port int
+	Port int `mapstructure:"SERVER_PORT"`
 }
 
 type DatabaseConfig struct {
-	URL string
+	URL string `mapstructure:"DATABASE_URL"`
 }
 
-type AppMeta struct {
-	Env string
+type EmailConfig struct {
+	SMTPFailureThreshold int `mapstructure:"SMTP_FAILURE_THRESHOLD"`
 }
 
 func Load() (*AppConfig, error) {
-	// 1. Defaults
-	viper.SetDefault("server.port", 8080)
-	viper.SetDefault("app.env", "development")
+	configReader := viper.New()
 
-	// 2. Read .env file — use SetConfigFile OR AddConfigPath, not both
-	viper.SetConfigFile(".env")
-	viper.SetConfigType("env")
+	configReader.SetDefault("APP_ENV", "development")
+	configReader.SetDefault("SERVER_PORT", 8080)
+	configReader.SetDefault("SMTP_FAILURE_THRESHOLD", 3)
 
-	// 3. Single ReadInConfig call
-	if err := viper.ReadInConfig(); err != nil {
+	configReader.SetConfigFile(".env")
+	configReader.SetConfigType("env")
+
+	if err := configReader.ReadInConfig(); err != nil {
 		fmt.Printf("warn: .env not loaded (%v), falling back to system env\n", err)
 	}
 
-	// 4. Bind env vars
-	viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
-	viper.AutomaticEnv()
-	_ = viper.BindEnv("database.url", "DATABASE_URL")
+	configReader.AutomaticEnv()
+	_ = configReader.BindEnv("APP_ENV")
+	_ = configReader.BindEnv("SERVER_PORT")
+	_ = configReader.BindEnv("DATABASE_URL")
+	_ = configReader.BindEnv("SMTP_FAILURE_THRESHOLD")
 
-	// 5. Unmarshal
 	var cfg AppConfig
-	if err := viper.Unmarshal(&cfg); err != nil {
+	if err := configReader.Unmarshal(&cfg); err != nil {
 		return nil, fmt.Errorf("config: failed to unmarshal: %w", err)
 	}
 
-	// 6. Validate
-	if cfg.Database.URL == "" {
-		return nil, fmt.Errorf("config: DATABASE_URL is required but not set")
+	if err := validate(&cfg); err != nil {
+		return nil, err
 	}
 
 	return &cfg, nil
+}
+
+func validate(cfg *AppConfig) error {
+	if cfg.Database.URL == "" {
+		return fmt.Errorf("config: DATABASE_URL is required but not set")
+	}
+
+	if cfg.Server.Port < 1 || cfg.Server.Port > 65535 {
+		return fmt.Errorf("config: SERVER_PORT must be between 1 and 65535")
+	}
+
+	if cfg.Email.SMTPFailureThreshold < 1 {
+		return fmt.Errorf("config: SMTP_FAILURE_THRESHOLD must be at least 1")
+	}
+
+	return nil
 }

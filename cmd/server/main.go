@@ -9,7 +9,7 @@ func main() {
 
 	cfg := bootstrap.LoadConfig()
 
-	bootstrap.InitLogger(cfg.App.Env)
+	bootstrap.InitLogger(cfg.Env)
 
 	_ = cfg
 }

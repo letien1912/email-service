@@ -13,7 +13,7 @@
 ## Progress Tracker
 
 - [x] Task 1: Baseline project cleanup and dependency explanation
-- [ ] Task 2: Configuration model
+- [x] Task 2: Configuration model
 - [ ] Task 3: HTTP server and health endpoints
 - [ ] Task 4: PostgreSQL connection pool
 - [ ] Task 5: Database migrations
@@ -121,7 +121,7 @@ Expected: tests pass or output says there are no test files.
 
 **Purpose:** Make app startup configurable for HTTP and PostgreSQL.
 
-**Design pattern:** Configuration object. The rest of the app depends on one typed config structure instead of reading environment variables directly.
+**Design pattern:** Configuration object. The rest of the app depends on one typed config structure instead of reading environment variables directly. In this project, the source of truth uses flat env-style keys, while grouped config types keep related settings together.
 
 **Files:**
 
@@ -129,7 +129,7 @@ Expected: tests pass or output says there are no test files.
 - Modify: `internal/bootstrap/config.go`
 - Modify: `.env`
 
-- [ ] **Step 1: Define required configuration**
+- [x] **Step 1: Define required configuration**
 
 Use these environment variables:
 
@@ -140,55 +140,51 @@ DATABASE_URL=postgres://postgres:postgres@localhost:5432/email_service?sslmode=d
 SMTP_FAILURE_THRESHOLD=3
 ```
 
-- [ ] **Step 2: Update config structs**
+- [x] **Step 2: Update config structs**
 
 Change `internal/config/config.go` so the config shape is:
 
 ```go
 type AppConfig struct {
-	App      AppMeta
-	Server   ServerConfig
-	Database DatabaseConfig
-	Email    EmailConfig
-}
-
-type AppMeta struct {
-	Env string
+	Env      string         `mapstructure:"APP_ENV"`
+	Server   ServerConfig   `mapstructure:",squash"`
+	Database DatabaseConfig `mapstructure:",squash"`
+	Email    EmailConfig    `mapstructure:",squash"`
 }
 
 type ServerConfig struct {
-	Port int
+	Port int `mapstructure:"SERVER_PORT"`
 }
 
 type DatabaseConfig struct {
-	URL string
+	URL string `mapstructure:"DATABASE_URL"`
 }
 
 type EmailConfig struct {
-	SMTPFailureThreshold int
+	SMTPFailureThreshold int `mapstructure:"SMTP_FAILURE_THRESHOLD"`
 }
 ```
 
-- [ ] **Step 3: Add defaults and env bindings**
+- [x] **Step 3: Add defaults and env bindings**
 
 Set defaults:
 
 ```go
-viper.SetDefault("server.port", 8080)
-viper.SetDefault("app.env", "development")
-viper.SetDefault("email.smtpfailurethreshold", 3)
+viper.SetDefault("APP_ENV", "development")
+viper.SetDefault("SERVER_PORT", 8080)
+viper.SetDefault("SMTP_FAILURE_THRESHOLD", 3)
 ```
 
 Bind:
 
 ```go
-_ = viper.BindEnv("database.url", "DATABASE_URL")
-_ = viper.BindEnv("server.port", "SERVER_PORT")
-_ = viper.BindEnv("app.env", "APP_ENV")
-_ = viper.BindEnv("email.smtpfailurethreshold", "SMTP_FAILURE_THRESHOLD")
+_ = viper.BindEnv("APP_ENV")
+_ = viper.BindEnv("SERVER_PORT")
+_ = viper.BindEnv("DATABASE_URL")
+_ = viper.BindEnv("SMTP_FAILURE_THRESHOLD")
 ```
 
-- [ ] **Step 4: Validate config**
+- [x] **Step 4: Validate config**
 
 Return an error when:
 
@@ -196,7 +192,7 @@ Return an error when:
 - `SERVER_PORT` is less than `1` or greater than `65535`.
 - `SMTP_FAILURE_THRESHOLD` is less than `1`.
 
-- [ ] **Step 5: Run tests/build**
+- [x] **Step 5: Run tests/build**
 
 Run:
 
